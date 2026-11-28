@@ -2,6 +2,7 @@
 var PJ_MESES=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
 var PJ_FREQ={semanal:'Semanal','3xmes':'3x ao mês',quinzenal:'Quinzenal',mensal:'Mensal'};
 var PJ_DIAS=['dom','seg','ter','qua','qui','sex','sáb'];
+function pacRotulo(p){ return p? ((p.codigo? p.codigo+' · ' : '')+(p.nome||'')) : '(paciente removido)'; }
 function pjMesStr(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');}
 function pjValida(c){return c.status!=='cancelada' && c.status!=='faltou';}
 function pjDiaSemana(p){
@@ -157,7 +158,7 @@ function renderProjecaoAnual(){
     <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px">
       <thead><tr style="border-bottom:2px solid var(--line)"><th style="padding:8px;text-align:left">Paciente</th><th style="padding:8px;text-align:left">Frequência</th><th style="padding:8px;text-align:left">Dia</th>${th('Valor')}${th('Agendadas')}${th('Sessões')}${th('Previsto')}</tr></thead><tbody>
       ${rDet.porPac.sort((a,b)=>b.v-a.v).map(x=>{const dia=pjDiaSemana(x.p); return `<tr style="border-bottom:1px solid var(--line)${x.ativo?'':';opacity:.55'}">
-        <td style="padding:8px">${escapeHtml(nomeCurto? nomeCurto(x.p.nome):x.p.nome)}${x.ativo?'':' <span style="font-size:11px;color:var(--muted)">inativo</span>'}</td>
+        <td style="padding:8px">${x.p.codigo?`<span style="color:var(--muted)">${escapeHtml(x.p.codigo)}</span> · `:''}${escapeHtml(nomeCurto? nomeCurto(x.p.nome):x.p.nome)}${x.ativo?'':' <span style="font-size:11px;color:var(--muted)">inativo</span>'}</td>
         <td style="padding:8px">${PJ_FREQ[x.p.frequencia]||'Semanal'}</td><td style="padding:8px">${dia==null?'—':PJ_DIAS[dia]}</td>
         <td style="padding:8px;text-align:right">${BRL(x.p.valor)}</td><td style="padding:8px;text-align:right">${x.nAg}</td>
         <td style="padding:8px;text-align:right">${x.n}</td><td style="padding:8px;text-align:right">${BRL(x.v)}</td></tr>`;}).join('')}
@@ -204,7 +205,7 @@ function rlEntradasDados(){
   cs = base==='recebido' ? cs.filter(c=>c.pago) : cs.filter(c=>c.status!=='cancelada' && c.status!=='faltou' && (base!=='realizado' || c.data<=todayStr()));
   cs.sort((a,b)=>(a.data+a.hora).localeCompare(b.data+b.hora));
   const extras = pac ? [] : state.receitasExtra.filter(r=>r.data>=per.ini && r.data<=per.fim);
-  const porPac={}; cs.forEach(c=>{const k=c.pacienteId; porPac[k]=porPac[k]||{nome:pacienteNome(k),n:0,v:0,pago:0}; porPac[k].n++; porPac[k].v+=consultaValor(c); if(c.pago) porPac[k].pago+=consultaValor(c);});
+  const porPac={}; cs.forEach(c=>{const k=c.pacienteId; porPac[k]=porPac[k]||{nome:pacRotulo(paciente(k)),n:0,v:0,pago:0}; porPac[k].n++; porPac[k].v+=consultaValor(c); if(c.pago) porPac[k].pago+=consultaValor(c);});
   const total=cs.reduce((s,c)=>s+consultaValor(c),0)+extras.reduce((s,r)=>s+(Number(r.valor)||0),0);
   return {per,pac,base,cs,extras,porPac:Object.values(porPac).sort((a,b)=>b.v-a.v),total};
 }
@@ -226,10 +227,10 @@ function rlEntradasHtml(d){
     .concat(d.extras.length?[`<tr><td>Receitas extras</td><td class="n">${d.extras.length}</td><td class="n">${BRL(d.extras.reduce((s,r)=>s+(Number(r.valor)||0),0))}</td><td class="n">—</td></tr>`]:[]),
     `<tr><td>Total</td><td class="n">${d.cs.length}</td><td class="n">${BRL(d.total)}</td><td class="n"></td></tr>`);
   const detalhe=`<h2>Lançamentos</h2>`+rlTabela([{t:'Data'},{t:'Paciente'},{t:'Tipo'},{t:'Situação'},{t:'Forma'},{t:'Valor',n:1}],
-    d.cs.map(c=>`<tr><td>${fmtDateNum(c.data)}</td><td>${escapeHtml(pacienteNome(c.pacienteId))}</td><td>${escapeHtml(tipoLabel(tipoEfetivo(c)))}</td><td>${c.pago?'Pago':'A receber'}</td><td>${escapeHtml(c.forma||'—')}</td><td class="n">${BRL(consultaValor(c))}</td></tr>`)
+    d.cs.map(c=>`<tr><td>${fmtDateNum(c.data)}</td><td>${escapeHtml(pacRotulo(paciente(c.pacienteId)))}</td><td>${escapeHtml(tipoLabel(tipoEfetivo(c)))}</td><td>${c.pago?'Pago':'A receber'}</td><td>${escapeHtml(c.forma||'—')}</td><td class="n">${BRL(consultaValor(c))}</td></tr>`)
     .concat(d.extras.map(r=>`<tr><td>${fmtDateNum(r.data)}</td><td>${escapeHtml(r.descricao||'Receita extra')}</td><td>Extra</td><td>Recebido</td><td>—</td><td class="n">${BRL(r.valor)}</td></tr>`)),
     `<tr><td colspan="5">Total</td><td class="n">${BRL(d.total)}</td></tr>`);
-  return {titulo:'Relatório de entradas', sub:d.per.rotulo+' · '+(d.pac?escapeHtml(pacienteNome(d.pac)):'Todos os pacientes')+' · '+RL_BASE_LBL[d.base],
+  return {titulo:'Relatório de entradas', sub:d.per.rotulo+' · '+(d.pac?escapeHtml(pacRotulo(paciente(d.pac))):'Todos os pacientes')+' · '+RL_BASE_LBL[d.base],
     destaques:[['Total',BRL(d.total)],['Sessões',d.cs.length],['Pacientes',d.pac?1:d.porPac.length],['Média por sessão',BRL(d.cs.length?(d.total-d.extras.reduce((s,r)=>s+(Number(r.valor)||0),0))/d.cs.length:0)]],
     corpo:resumo+detalhe, vazio:!d.cs.length&&!d.extras.length};
 }
@@ -300,7 +301,7 @@ function renderRelatoriosPdf(){
   const box=document.getElementById('finPanelRelPdf'); if(!box) return;
   if(!box.dataset.pronto){
     const est='border:1px solid var(--line-strong,var(--line));border-radius:9px;padding:7px 10px;background:var(--surface)';
-    const pacs=[...state.pacientes].sort((a,b)=>a.nome.localeCompare(b.nome)).map(p=>`<option value="${p.id}">${escapeHtml(p.nome)}</option>`).join('');
+    const pacs=[...state.pacientes].sort((a,b)=>String(a.codigo||'999').localeCompare(String(b.codigo||'999'),undefined,{numeric:true})).map(p=>`<option value="${p.id}">${escapeHtml(pacRotulo(p))}</option>`).join('');
     box.innerHTML=`
       <div class="card pad" style="margin-bottom:16px">
         <h3 style="margin:0 0 4px">Entradas</h3>
@@ -325,6 +326,10 @@ function renderRelatoriosPdf(){
       </div>
       <style>.rl-tab table{width:100%;border-collapse:collapse}.rl-tab th{text-align:left;font-size:11px;color:var(--muted);border-bottom:1px solid var(--line);padding:6px}.rl-tab td{padding:6px;border-bottom:1px solid var(--line)}.rl-tab .n{text-align:right;white-space:nowrap}.rl-tab tfoot td{font-weight:600}.rl-tab h2{font-size:14px;margin:14px 0 4px}</style>`;
     box.dataset.pronto='1';
+  } else {
+    const sel=document.getElementById('rlEPaciente'), atual=sel.value;
+    sel.innerHTML='<option value="">Todos os pacientes (total)</option>'+[...state.pacientes].sort((a,b)=>String(a.codigo||'999').localeCompare(String(b.codigo||'999'),undefined,{numeric:true})).map(p=>`<option value="${p.id}">${escapeHtml(pacRotulo(p))}</option>`).join('');
+    sel.value=atual;
   }
   rlPreview('entradas'); rlPreview('gastos');
 }
