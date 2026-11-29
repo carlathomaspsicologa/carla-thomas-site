@@ -1015,23 +1015,22 @@ function renderPacientes(){
     return;
   }
   const rows=[...listaFiltrada].sort((a,b)=>String(a.codigo||'999').localeCompare(String(b.codigo||'999'),undefined,{numeric:true})).map(p=>{
-    const total=state.consultas.filter(c=>c.pacienteId===p.id).length;
+    const pagas=state.consultas.filter(c=>c.pacienteId===p.id && c.pago).length;
     return `<tr>
-      <td class="num" style="color:var(--muted);font-variant-numeric:tabular-nums">${escapeHtml(p.codigo||'')}</td>
-      <td><strong>${isAniversarioHoje(p)?'🎂 ':''}${p.nome}</strong>${p.obs?`<div style="color:var(--muted);font-size:12px">${p.obs}</div>`:''}</td>
-      <td class="hide-sm">${p.telefone||'<span style="color:var(--muted)">—</span>'}</td>
-      <td class="hide-sm">${p.email||'<span style="color:var(--muted)">—</span>'}</td>
-      <td class="hide-sm">${p.cpf||'<span style="color:var(--muted)">—</span>'}</td>
-      <td class="hide-sm">${FREQ_LABEL[p.frequencia]||'Semanal'}</td>
+      <td class="num" style="color:var(--muted);font-variant-numeric:tabular-nums;width:1%">${escapeHtml(p.codigo||'')}</td>
+      <td style="min-width:170px"><strong>${isAniversarioHoje(p)?'🎂 ':''}${p.nome}</strong>${p.obs?`<div style="color:var(--muted);font-size:12px">${p.obs}</div>`:''}</td>
+      <td class="hide-sm" style="white-space:nowrap">${p.telefone||'<span style="color:var(--muted)">—</span>'}${p.email?`<div style="color:var(--muted);font-size:12px">${escapeHtml(p.email)}</div>`:''}</td>
+      <td class="hide-sm" style="white-space:nowrap">${p.cpf||'<span style="color:var(--muted)">—</span>'}</td>
+      <td class="hide-sm" style="white-space:nowrap">${FREQ_LABEL[p.frequencia]||'Semanal'}</td>
       <td>${p.notaEmitida?'<span class="badge confirmada">Emitida</span>':'<span class="badge cancelada">Pendente</span>'}</td>
-      <td class="num">${BRL(p.valor)}</td>
-      <td class="num hide-sm">${total}</td>
+      <td class="num" style="white-space:nowrap">${BRL(p.valor)}</td>
+      <td class="num hide-sm">${pagas}</td>
       <td class="num"><button class="btn sm" onclick="openPaciente('${p.id}')">Editar</button></td>
     </tr>`;
   }).join('');
-  card.innerHTML=`<table><thead><tr>
-    <th class="num">Cód.</th><th>Nome</th><th class="hide-sm">Telefone</th><th class="hide-sm">E-mail</th><th class="hide-sm">CPF</th><th class="hide-sm">Frequência</th><th>Nota Receita Saúde</th><th class="num">Valor sessão</th>
-    <th class="num hide-sm">Consultas</th><th></th></tr></thead><tbody>${rows}</tbody></table>`;
+  card.innerHTML=`<div style="overflow-x:auto"><table><thead><tr>
+    <th class="num">Cód.</th><th>Nome</th><th class="hide-sm">Contato</th><th class="hide-sm">CPF</th><th class="hide-sm">Frequência</th><th>Nota RS</th><th class="num">Valor</th>
+    <th class="num hide-sm" title="Consultas já pagas">Pagas</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 /* ============================================================
    FINANCEIRO
