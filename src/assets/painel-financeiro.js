@@ -2,7 +2,7 @@
 var PJ_MESES=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
 var PJ_FREQ={semanal:'Semanal','3xmes':'3x ao mês',quinzenal:'Quinzenal',mensal:'Mensal'};
 var PJ_DIAS=['dom','seg','ter','qua','qui','sex','sáb'];
-function pacRotulo(p){ return p? ((p.codigo? p.codigo+' · ' : '')+(p.nome||'')) : '(paciente removido)'; }
+function pacRotulo(p){ return p? ((p.codigo? p.codigo+' · ' : '')+(p.nome||'')+(p.inativo?' (inativo)':'')) : '(paciente removido)'; }
 function pjMesStr(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');}
 function pjValida(c){return c.status!=='cancelada' && c.status!=='faltou';}
 function pjDiaSemana(p){
@@ -27,6 +27,7 @@ function pjSessoesFrequencia(p,mesStr){
   return 0;
 }
 function pjAtivo(p,hoje){
+  if(p.inativo) return false;
   const lim=addDaysStr(hoje,-45);
   return state.consultas.some(c=>c.pacienteId===p.id && pjValida(c) && c.data>=lim);
 }
