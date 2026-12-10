@@ -285,6 +285,7 @@
         <p id="pacientesSub"></p>
       </div>
       <div class="row">
+        <select id="pacientesFiltro" onchange="renderPacientes()" style="border:1px solid var(--line-strong);border-radius:9px;padding:8px 12px;background:var(--surface)"><option value="ativos">Ativos</option><option value="inativos">Inativos</option><option value="todos">Todos</option></select>
         <input id="pacientesBusca" type="text" placeholder="Buscar por nome…" oninput="renderPacientes()" style="border:1px solid var(--line-strong);border-radius:9px;padding:8px 12px;min-width:200px;background:var(--surface)">
         <button class="btn primary" onclick="openPaciente()">+ Novo paciente</button>
       </div>
@@ -683,6 +684,7 @@ function fmtDate(s){ return parseDate(s).toLocaleDateString('pt-BR',{weekday:'lo
 function fmtDateShort(s){ return parseDate(s).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'}); }
 function fmtDateNum(s){ return parseDate(s).toLocaleDateString('pt-BR'); }
 function paciente(id){ return state.pacientes.find(p=>p.id===id); }
+function pacienteAtivo(p){ return !!p && p.inativo!==true; }
 function pacienteNome(id){ const p=paciente(id); return p? p.nome : '(paciente removido)'; }
 const STATUS = {
   agendada:{label:'Agendada'}, confirmada:{label:'Confirmada'},
@@ -826,7 +828,7 @@ function renderResumoDia(){
   const today=todayStr();
   const hojeConsultas=state.consultas.filter(c=>c.data===today && c.status!=='cancelada');
   const pendencias=state.consultas.filter(c=>!c.pago && c.status!=='cancelada' && c.data<=today).length;
-  const aniversariantes=state.pacientes.filter(isAniversarioHoje);
+  const aniversariantes=state.pacientes.filter(p=>pacienteAtivo(p) && isAniversarioHoje(p));
   if(!hojeConsultas.length && !pendencias && !aniversariantes.length){ el.innerHTML=''; return; }
   let html='';
   html+=`<div class="ritem"><b>${hojeConsultas.length}</b>consulta(s) hoje</div>`;
@@ -839,7 +841,7 @@ function renderAgenda(){
   const list=document.getElementById('agendaList');
   const today=todayStr();
   document.getElementById('agendaSub').textContent =
-    `${state.consultas.filter(c=>c.data>=today).length} consulta(s) futura(s) · ${state.pacientes.length} paciente(s)`;
+    `${state.consultas.filter(c=>c.data>=today).length} consulta(s) futura(s) · ${state.pacientes.filter(pacienteAtivo).length} paciente(s) ativo(s)`;
   const pendentesLembrete=state.consultas.filter(precisaLembrete24h);
   const banner = pendentesLembrete.length
     ? `<div class="card pad" style="margin-bottom:16px;border-left:4px solid var(--warn);background:var(--warn-soft)">
@@ -1002,23 +1004,26 @@ function addToGoogle(id){
 ============================================================ */
 function renderPacientes(){
   const card=document.getElementById('pacientesCard');
-  document.getElementById('pacientesSub').textContent=`${state.pacientes.length} paciente(s) cadastrado(s)`;
+  const nAtivos=state.pacientes.filter(pacienteAtivo).length, nInativos=state.pacientes.length-nAtivos;
+  document.getElementById('pacientesSub').textContent=`${nAtivos} ativo(s)`+(nInativos?` · ${nInativos} inativo(s)`:'');
   if(!state.pacientes.length){
     card.innerHTML=`<div class="empty"><div class="big">👥</div>Nenhum paciente cadastrado ainda.<br>
       <button class="btn primary" style="margin-top:14px" onclick="openPaciente()">Cadastrar paciente</button></div>`;
     return;
   }
   const busca=(document.getElementById('pacientesBusca')?.value||'').toLowerCase().trim();
-  const listaFiltrada=busca? state.pacientes.filter(p=>p.nome.toLowerCase().includes(busca) || String(p.codigo||'').includes(busca)) : state.pacientes;
+  const filtro=document.getElementById('pacientesFiltro')?.value||'ativos';
+  const porSituacao=state.pacientes.filter(p=>filtro==='todos' || (filtro==='inativos' ? !pacienteAtivo(p) : pacienteAtivo(p)));
+  const listaFiltrada=busca? porSituacao.filter(p=>p.nome.toLowerCase().includes(busca) || String(p.codigo||'').includes(busca)) : porSituacao;
   if(!listaFiltrada.length){
-    card.innerHTML=`<div class="empty"><div class="big">🔍</div>Nenhum paciente encontrado para "${escapeHtml(busca)}".</div>`;
+    card.innerHTML=busca? `<div class="empty"><div class="big">🔍</div>Nenhum paciente encontrado para "${escapeHtml(busca)}".</div>` : `<div class="empty"><div class="big">👥</div>Nenhum paciente ${filtro==='inativos'?'inativo':'ativo'}.</div>`;
     return;
   }
   const rows=[...listaFiltrada].sort((a,b)=>String(a.codigo||'999').localeCompare(String(b.codigo||'999'),undefined,{numeric:true})).map(p=>{
     const pagas=state.consultas.filter(c=>c.pacienteId===p.id && c.pago).length;
-    return `<tr>
+    return `<tr${pacienteAtivo(p)?'':' style="opacity:.6"'}>
       <td class="num" style="color:var(--muted);font-variant-numeric:tabular-nums;width:1%">${escapeHtml(p.codigo||'')}</td>
-      <td style="min-width:170px"><strong>${isAniversarioHoje(p)?'🎂 ':''}${p.nome}</strong>${p.obs?`<div style="color:var(--muted);font-size:12px">${p.obs}</div>`:''}</td>
+      <td style="min-width:170px"><strong>${isAniversarioHoje(p)?'🎂 ':''}${p.nome}</strong>${pacienteAtivo(p)?'':` <span class="badge cancelada">Inativo${p.inativadoEm?' desde '+fmtDateNum(p.inativadoEm):''}</span>`}${p.obs?`<div style="color:var(--muted);font-size:12px">${p.obs}</div>`:''}</td>
       <td class="hide-sm" style="white-space:nowrap">${p.telefone||'<span style="color:var(--muted)">—</span>'}${p.email?`<div style="color:var(--muted);font-size:12px">${escapeHtml(p.email)}</div>`:''}</td>
       <td class="hide-sm" style="white-space:nowrap">${p.cpf||'<span style="color:var(--muted)">—</span>'}</td>
       <td class="hide-sm" style="white-space:nowrap">${FREQ_LABEL[p.frequencia]||'Semanal'}</td>
@@ -1621,6 +1626,7 @@ function openPaciente(id){
     <div class="modal-foot">
       ${id?`<button class="btn danger" onclick="delPaciente('${id}')" style="margin-right:auto">Excluir</button>`:''}
       ${id?`<button class="btn" onclick="imprimirFicha('${id}')">🖨 Ficha de cadastro</button>`:''}
+      ${id?`<button class="btn" onclick="toggleInativoPaciente('${id}')">${p.inativo?'↺ Reativar':'⏸ Inativar'}</button>`:''}
       <button class="btn" onclick="closeModal()">Cancelar</button>
       <button class="btn primary" onclick="savePaciente('${id||''}')">Salvar</button>
     </div>`;
@@ -1696,6 +1702,25 @@ function savePaciente(id){
   if(id){ Object.assign(paciente(id), data); }
   else{ state.pacientes.push(Object.assign({id:uid()}, data)); }
   save(); closeModal(); render(); toast('Paciente salvo ✓');
+}
+function toggleInativoPaciente(id){
+  const p=paciente(id); if(!p) return;
+  const nome=p.nome.split(' ')[0];
+  if(p.inativo){
+    p.inativo=false; delete p.inativadoEm;
+    save(); closeModal(); render(); toast(nome+' reativado(a) ✓');
+    return;
+  }
+  const hoje=todayStr();
+  const futuras=state.consultas.filter(c=>c.pacienteId===id && c.data>hoje && c.status!=='cancelada' && !c.pago);
+  let msg=`Inativar ${p.nome}?\n\nO cadastro e todo o histórico ficam guardados, e você pode reativar quando quiser. O paciente sai da lista de ativos, da nova consulta e da projeção financeira.`;
+  if(futuras.length) msg+=`\n\n${futuras.length} consulta(s) futura(s) não paga(s) serão removidas da agenda do painel. Se elas estiverem no Google Agenda, apague por lá também.`;
+  if(!confirm(msg)) return;
+  const ids=new Set(futuras.map(c=>c.id));
+  state.consultas=state.consultas.filter(c=>!ids.has(c.id));
+  p.inativo=true; p.inativadoEm=hoje;
+  save(); closeModal(); render();
+  toast(nome+' inativado(a)'+(futuras.length?` · ${futuras.length} consulta(s) futura(s) removida(s)`:'')+' ✓');
 }
 function delPaciente(id){
   const n=state.consultas.filter(c=>c.pacienteId===id).length;
@@ -1880,7 +1905,7 @@ function frequenciaMensal(freq){
   return 0;
 }
 function projecaoReceitaPacientes(){
-  return state.pacientes.reduce((s,p)=>s+frequenciaMensal(p.frequencia)*(Number(p.valor)||0),0);
+  return state.pacientes.filter(pacienteAtivo).reduce((s,p)=>s+frequenciaMensal(p.frequencia)*(Number(p.valor)||0),0);
 }
 function gastosFixosProjetados(){
   const porDescricao={};
@@ -2050,7 +2075,7 @@ function openConsulta(id){
     if(confirm('Você ainda não tem pacientes cadastrados. Cadastrar um paciente agora?')) openPaciente();
     return;
   }
-  const opts=state.pacientes.slice().sort((a,b)=>a.nome.localeCompare(b.nome))
+  const opts=state.pacientes.filter(p=>pacienteAtivo(p) || p.id===c.pacienteId).sort((a,b)=>a.nome.localeCompare(b.nome))
     .map(p=>`<option value="${p.id}" ${p.id===c.pacienteId?'selected':''}>${escapeHtml(p.nome)}</option>`).join('');
   const statusOpts=Object.keys(STATUS).map(s=>`<option value="${s}" ${s===c.status?'selected':''}>${STATUS[s].label}</option>`).join('');
   modal.innerHTML=`
@@ -2300,6 +2325,6 @@ fillConfig();
 render();
 iniciarLogin();
 </script>
-<script src="/assets/painel-financeiro.js?v=20261128b"></script>
+<script src="/assets/painel-financeiro.js?v=20261209"></script>
 </body>
 </html>
