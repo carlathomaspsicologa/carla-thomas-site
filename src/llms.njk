@@ -1,0 +1,44 @@
+---
+permalink: /llms.txt
+eleventyExcludeFromCollections: true
+---
+# Carla Gabrielle Thomas — Psicologia para momentos de mudança
+
+> Carla Gabrielle Thomas é psicóloga (CRP 07/32377), Mestre em Psicologia e Saúde pela Universidade Federal de Ciências da Saúde de Porto Alegre (UFCSPA), com especialização em Terapia Cognitivo-Comportamental (TCC) pela PUCRS e formação em Terapia de Aceitação e Compromisso (ACT). Atende adultos em psicoterapia 100% online, em português, com foco em momentos de mudança: transição de carreira, maternidade, separações, recomeços, grandes decisões, e a ansiedade e a sobrecarga que costumam acompanhar essas fases.
+
+Informações principais:
+- Público: adultos (18+). Atendimento individual, online, em português.
+- Abordagens: Terapia Cognitivo-Comportamental (TCC), Terapia de Aceitação e Compromisso (ACT) e Psicologia Positiva, com base em evidências.
+- Registro profissional: CRP 07/32377 (Conselho Regional de Psicologia, Brasil).
+- Também oferece uma mentoria para brasileiros que vivem no exterior. A mentoria é um serviço educacional e não substitui psicoterapia.
+- Contato: WhatsApp +55 51 99828-1716 · carlathomaspsicologa@gmail.com · Instagram @carlagabriellethomas
+
+## Psicoterapia
+
+- [Psicoterapia online](https://carlagabriellethomas.com/psicoterapia): como funciona o atendimento, para quem é e como começar.
+- [Momentos de mudança](https://carlagabriellethomas.com/momentos-de-mudanca): psicoterapia para adultos atravessando transições de vida.
+- [Transição de carreira](https://carlagabriellethomas.com/transicao-de-carreira): para quem está mudando de carreira, pensando em mudar ou com medo de errar a decisão.
+- [Grandes decisões](https://carlagabriellethomas.com/decisoes): para quem está travada diante de uma decisão importante.
+- [Recomeços](https://carlagabriellethomas.com/recomecos): depois de uma separação, uma perda ou o fim de um ciclo.
+- [Ansiedade](https://carlagabriellethomas.com/ansiedade): psicoterapia para ansiedade em adultos, com TCC e ACT.
+- [TCC e ACT](https://carlagabriellethomas.com/tcc-act): como funcionam as abordagens usadas no atendimento.
+
+## Sobre e dúvidas
+
+- [Sobre Carla Gabrielle Thomas](https://carlagabriellethomas.com/sobre): formação, trajetória e forma de trabalho.
+- [Dúvidas frequentes](https://carlagabriellethomas.com/duvidas-frequentes): funcionamento do atendimento online, situações de emergência e diferença entre psicoterapia e mentoria.
+- [Contato](https://carlagabriellethomas.com/contato)
+
+## Mentoria
+
+- [Mentoria para brasileiros no exterior](https://carlagabriellethomas.com/mentoria): acompanhamento educacional e estruturado para organizar prioridades e próximos passos da vida em outro país. Não é psicoterapia.
+
+## Materiais gratuitos
+
+- [Materiais](https://carlagabriellethomas.com/materiais)
+- [E-book Bê-á-Bá da Ansiedade](https://carlagabriellethomas.com/ebook)
+
+## Blog
+
+{% for post in collections.post %}- [{{ post.data.title }}](https://carlagabriellethomas.com{{ post.url }}){% if post.data.resumo %}: {{ post.data.resumo }}{% endif %}
+{% endfor %}
